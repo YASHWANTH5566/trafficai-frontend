@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Env files
+.env
+*.env.local
+
+# Backend runtime artifacts
+backend/logs/*.log*
+backend/models/*.pt
+backend/videos/*.mp4
+backend/videos/*.avi
+!backend/models/.gitkeep
+!backend/videos/.gitkeep
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS
+.DS_Store
+Thumbs.db

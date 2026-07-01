@@ -1,0 +1,36 @@
+# Backend image: FastAPI + YOLOv8 inference service.
+#
+# CPU build by default. For GPU acceleration, build with:
+#   docker build --build-arg BASE_IMAGE=pytorch/pytorch:2.5.1-cuda12.1-cudnn9-runtime -t trafficai-backend .
+# and run with `docker run --gpus all ...` (requires the NVIDIA Container Toolkit
+# on the host). See docs/DEPLOYMENT.md for the full GPU walkthrough.
+
+ARG BASE_IMAGE=python:3.11-slim
+FROM ${BASE_IMAGE}
+
+# OpenCV needs these system libs even in headless mode (video decoding, codecs).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/ .
+
+RUN mkdir -p /app/logs /app/models /app/videos
+
+ENV PYTHONUNBUFFERED=1 \
+    LOG_DIR=/app/logs
+
+EXPOSE 8000
+
+# Single worker: the VideoEngine holds in-process state (camera threads, the
+# shared YOLO model) that must not be duplicated across worker processes.
+# Scale horizontally per-intersection (one container per junction) instead of
+# with --workers N. See docs/DEPLOYMENT.md.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
